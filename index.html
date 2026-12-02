@@ -167,7 +167,12 @@
         </div>
         <label for="fCatatan">Catatan</label>
         <input id="fCatatan" placeholder="Pilihan">
+        <div id="kJamKeluar" class="hidden">
+          <label for="fJamKeluar">Jam sebenar anda keluar (hari ini)</label>
+          <input id="fJamKeluar" type="time">
+        </div>
         <button class="btn keluar" id="bKeluar">KELUAR SEKARANG</button>
+        <button class="pautan" id="bIsiJamKeluar" style="margin-top:8px">Terlupa tekan tadi? Isi jam sebenar keluar</button>
         <div id="eBorang" class="ralat hidden"></div>
       </div>
 
@@ -484,7 +489,9 @@ function paparSaya(st) {
     show($('kBorang'), false); show($('kLuar'), true);
   } else {
     L.className = 'lencana l-dalam'; L.textContent = 'DI PEJABAT';
-    ['fTujuan', 'fLokasi', 'cariRakan', 'fCatatan'].forEach(id => $(id).value = '');
+    ['fTujuan', 'fLokasi', 'cariRakan', 'fCatatan', 'fJamKeluar'].forEach(id => $(id).value = '');
+    show($('kJamKeluar'), false); show($('bIsiJamKeluar'), true);
+    $('bKeluar').textContent = 'KELUAR SEKARANG';
     rakan.clear(); paparRakan();
     show($('kLuar'), false); show($('kBorang'), true);
   }
@@ -501,6 +508,12 @@ async function keluar() {
   if (!d.tujuan || !d.lokasi) {
     ralat($('eBorang'), 'Sila isi tujuan dan lokasi.'); return;
   }
+  const isiJamK = !$('kJamKeluar').classList.contains('hidden');
+  if (isiJamK) {
+    d.jamKeluar = $('fJamKeluar').value;
+    if (!d.jamKeluar) { ralat($('eBorang'), 'Sila isi jam sebenar anda keluar.'); return; }
+  }
+  const labelAsal = $('bKeluar').textContent;
   $('bKeluar').disabled = true; $('bKeluar').textContent = 'Menyimpan…';
   try {
     const bil = rakan.size;
@@ -510,10 +523,10 @@ async function keluar() {
     let m = 'Rekod keluar disimpan';
     if (bil) m += ' untuk anda + ' + (bil - langkau.length) + ' rakan';
     m += '. Tekan MASUK bila balik.';
-    if (langkau.length) m += ' (' + langkau.join(', ') + ' sudah berstatus di luar, tidak direkod semula.)';
+    if (langkau.length) m += ' (' + langkau.join(', ') + ' tidak direkod: sudah di luar, atau jam bertindih dengan rekod mereka.)';
     toast(m);
-  } catch (e) { ralat($('eBorang'), e); }
-  finally { $('bKeluar').disabled = false; $('bKeluar').textContent = 'KELUAR SEKARANG'; }
+  } catch (e) { ralat($('eBorang'), e); $('bKeluar').textContent = labelAsal; }
+  finally { $('bKeluar').disabled = false; }
 }
 
 let lupaMasuk = false;
@@ -831,6 +844,11 @@ function bosKeluar() {
 $('bLogin').onclick = () => login(false);
 $('pin').onkeydown = e => { if (e.key === 'Enter') login(false); };
 $('bKeluar').onclick = keluar;
+$('bIsiJamKeluar').onclick = () => {
+  show($('kJamKeluar'), true); show($('bIsiJamKeluar'), false);
+  $('bKeluar').textContent = 'SIMPAN REKOD KELUAR';
+  $('fJamKeluar').focus();
+};
 $('cariRakan').oninput = paparRakan;
 $('senaraiRakan').onchange = e => { if (e.target.dataset.n) togolRakan(e.target.dataset.n, e.target.checked); };
 $('rakanDipilih').onclick = e => { if (e.target.dataset.n) togolRakan(e.target.dataset.n, false); };
